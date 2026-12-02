@@ -21,17 +21,22 @@ def canonical_div(G: nx.Graph[V]) -> Counter[V]:
         K[v] = G.degree[v] - 2
     return K
 
-def reduce_canonical(G: nx.Graph[V], q: V) -> Counter[V]:
+def reduce_canonical(G: nx.Graph[V], q: V, K_rep: Counter[V] | None = None) -> Counter[V]:
     """
     returns reduced representative of K(G) at q
     Args:
         G: networkx graph
         q: vertex of G
     """
-    red_K = canonical_div(G)
+    if K_rep is None:
+        red_K = canonical_div(G)
+    else:
+        red_K = K_rep
     # check that q is a vertex of G
     if not (q in G.nodes()):
         raise ValueError("node " + str(q) + " not in graph")
+    # set initial PL function values, for function with divisor K - red_K
+    nx.set_edge_attributes(G, 0, "flow")
     # repeat process: set fire at q, fire chips towards fire
     while True:
         (burned, noFire, frontier) = set_fire(G, red_K, q)
@@ -59,6 +64,11 @@ def chip_firing(G: nx.Graph[V], red_K: Counter[V], noFire: nx.Graph[V], frontier
             if not (w in noFire.nodes()):
                 red_K[w] += 1
                 red_K[v] -= 1
+                # modify edge attribute, tracking PL function
+                if hash(v) < hash(w):
+                    G.edges[v, w]["flow"] += 1
+                else:
+                    G.edges[v, w]["flow"] -= 1
 
 def set_fire(G: nx.Graph[V], D: Counter[V], q: V) -> tuple[bool, nx.Graph[V], list[V]]:
     """

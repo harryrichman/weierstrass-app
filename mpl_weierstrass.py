@@ -67,8 +67,12 @@ class ReducibleGraphWidget:
         # drawn_labels is a dict whose values are ax.text() objects
         self.drawn_labels = nx.draw_networkx_labels(
             G, pos, ax=self.ax, labels=options["labels"])
-    
+        # drawn_edge_labels is a dict whose values are ax.text() objects
+        self.drawn_edge_labels = nx.draw_networkx_edge_labels(
+            G, pos, ax=self.ax, edge_labels=options["edge_labels"], font_size=8)
+
     def make_start_options(self):
+        G = self.G
         colors = []
         for v in G.nodes():
             colors.append("tab:blue" if G.degree[v] > 2 else "gray")
@@ -79,7 +83,8 @@ class ReducibleGraphWidget:
             )
         options = {
             "node_color": colors,
-            "labels": labels
+            "labels": labels,
+            "edge_labels": {e: "" for e in G.edges()}
         }
         return options
 
@@ -99,9 +104,14 @@ class ReducibleGraphWidget:
         for v in red_K:
             el = red_K[v]
             positive_labels[v] = el if el > 0 else ""
+        edge_labels = {}
+        for e in G.edges():
+            flow = G.edges[e]["flow"]
+            edge_labels[e] = flow if flow != 0 else ""
         options = {
             "labels": positive_labels,
-            "node_color": node_color
+            "node_color": node_color,
+            "edge_labels": edge_labels
         }
         return options
 
@@ -123,7 +133,8 @@ class ReducibleGraphWidget:
             colors.append(color)
         options = {
             "labels": positive_labels,
-            "node_color": colors
+            "node_color": colors,
+            "edge_labels": {e: "" for e in G.edges()}
         }
         return options
 
@@ -145,9 +156,14 @@ class ReducibleGraphWidget:
                 t = self.drawn_labels[v]
                 label = options["labels"][v]
                 t.set_text(label)
+            for e in G.edges():
+                t = self.drawn_edge_labels[e]
+                label = options["edge_labels"][e]
+                t.set_text(label)
         self.ax.figure.canvas.draw()
 
     def on_w_press(self, event):
+        G = self.G
         options = self.make_weierstrass_options()
         # update node colors to show support of reduce divisor
         self.drawn_nodes.set_color(options["node_color"])
@@ -156,10 +172,15 @@ class ReducibleGraphWidget:
             t = self.drawn_labels[v]
             label = options["labels"][v]
             t.set_text(label)
+        for e in G.edges():
+            t = self.drawn_edge_labels[e]
+            label = options["edge_labels"][e]
+            t.set_text(label)
         self.ax.set_title('Weierstrass locus of canonical divisor')
         self.ax.figure.canvas.draw()
 
     def on_r_press(self, event):
+        G = self.G
         options = self.make_start_options()
         # update node colors to show support of reduce divisor
         self.drawn_nodes.set_color(options["node_color"])
@@ -168,92 +189,18 @@ class ReducibleGraphWidget:
             t = self.drawn_labels[v]
             label = options["labels"][v]
             t.set_text(label)
+        for e in G.edges():
+            t = self.drawn_edge_labels[e]
+            label = options["edge_labels"][e]
+            t.set_text(label)
         self.ax.set_title('Click on vertex to reduce canonical divisor')
         self.ax.figure.canvas.draw()
 
 if __name__ ==  "__main__":
 
-    # H = nx.frucht_graph()
-    adj_mat = np.array([
-        [0,1,1,0,0,0,0,0,0,0],
-        [1,0,1,1,0,0,0,0,0,0],
-        [1,1,0,0,1,0,0,0,0,0],
-        [0,1,0,0,0,1,0,0,0,0],
-        [0,0,1,0,0,1,1,0,0,0],
-        [0,0,0,1,1,0,0,1,0,0],
-        [0,0,0,0,1,0,0,0,1,0],
-        [0,0,0,0,0,1,0,0,1,1],
-        [0,0,0,0,0,0,1,1,0,1],
-        [0,0,0,0,0,0,0,1,1,0]
-    ])
-    adj_mat = np.array(
-        [[0,1,1,0,0,0,0,0,0,0,0,0,0],
-         [1,0,1,1,0,0,0,0,0,0,0,0,0],
-         [1,1,0,0,1,0,0,0,0,0,0,0,0],
-         [0,1,0,0,0,0,0,0,0,0,1,0,0],
-         [0,0,1,0,0,0,0,0,0,0,0,1,1],
-         [0,0,0,0,0,0,0,1,0,0,1,0,1],
-         [0,0,0,0,0,0,0,0,1,0,0,1,0],
-         [0,0,0,0,0,1,0,0,1,1,0,0,0],
-         [0,0,0,0,0,0,1,1,0,1,0,0,0],
-         [0,0,0,0,0,0,0,1,1,0,0,0,0],
-         [0,0,0,1,0,1,0,0,0,0,0,0,0],
-         [0,0,0,0,1,0,1,0,0,0,0,0,0],
-         [0,0,0,0,1,1,0,0,0,0,0,0,0]]
-    )
-    adj_mat = np.array(
-        [[0,1,1,0,0,0,0,0,0,0,0,0,0,0],
-         [1,0,1,1,0,0,0,0,0,0,0,0,0,0],
-         [1,1,0,0,1,0,0,0,0,0,0,0,0,0],
-         [0,1,0,0,0,0,0,0,0,0,1,0,0,0],
-         [0,0,1,0,0,0,0,0,0,0,0,1,1,0],
-         [0,0,0,0,0,0,0,1,0,0,1,0,0,1],
-         [0,0,0,0,0,0,0,0,1,0,0,1,0,0],
-         [0,0,0,0,0,1,0,0,1,1,0,0,0,0],
-         [0,0,0,0,0,0,1,1,0,1,0,0,0,0],
-         [0,0,0,0,0,0,0,1,1,0,0,0,0,0],
-         [0,0,0,1,0,1,0,0,0,0,0,0,0,0],
-         [0,0,0,0,1,0,1,0,0,0,0,0,0,0],
-         [0,0,0,0,1,0,0,0,0,0,0,0,0,1],
-         [0,0,0,0,0,1,0,0,0,0,0,0,1,0]]
-    )
-    edge_list = [()]
-    # H = nx.from_numpy_array(adj_mat)
-    adj_dict = {
-        0: (1, 2),
-        1: (0, 2, 3),
-        2: (0, 1, 4),
-        3: (1,5, 12),
-        4: (2,6),
-        5: (3,7),
-        6: (4,8),
-        7: (5,9),
-        8: (6,10, 13),
-        9: (7,10, 11),
-        10: (8,9, 11),
-        11: (9, 10),
-        12: (3, 13),
-        13: (12, 8),
-    }
-    H = nx.Graph(adj_dict)
-    pos_H = {
-        0: (-1,1),
-        1: (0,0),
-        2: (0,2),
-        3: (1,0),
-        4: (1,2),
-        5: (2,0),
-        6: (2,2),
-        7: (3,0),
-        8: (3,2),
-        9: (4,0),
-        10: (4,2),
-        11: (5,1),
-        12: (1.7,0.7),
-        13: (2.3,1.3),
-    }
-    # pos_H = nx.spring_layout(H, seed=52)
-    G = subdivide(H, 4)
+    H = nx.frucht_graph()
+    pos_H = nx.spring_layout(H, seed=52)
+    G = subdivide(H, 7)
     # pos = nx.spring_layout(G, k=0.015, pos=pos_H, fixed=pos_H.keys())
     pos = nx.spring_layout(
         G, pos=pos_H, fixed=pos_H.keys(),
@@ -273,9 +220,9 @@ if __name__ ==  "__main__":
     # G = subdivide(H, 6)
     # pos = nx.spring_layout(G)
 
-    H = nx.tutte_graph()
-    G = subdivide(H, 6)
-    pos = nx.spring_layout(G)
+    # H = nx.tutte_graph()
+    # G = subdivide(H, 6)
+    # pos = nx.spring_layout(G)
 
     widget = ReducibleGraphWidget(G, pos)
     widget.draw()
