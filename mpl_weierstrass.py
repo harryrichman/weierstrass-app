@@ -5,6 +5,7 @@ representative of the canonical divisor at that vertex.
 
 import networkx as nx
 import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch
 from matplotlib.widgets import Button
 import numpy as np
 from reduce import *
@@ -34,6 +35,18 @@ class ReducibleGraphWidget:
         )
         self.cidwbutton = self.w_button.on_clicked(self.on_w_press)
         self.cidrbutton = self.r_button.on_clicked(self.on_r_press)
+
+    def update_edge_arrows(self, G, options):
+        """show/hide each edge's midpoint arrow, pointing the right way"""
+        for e in G.edges():
+            direction = options["edge_arrow_dir"][e]
+            patch = self.drawn_edge_arrows[e]
+            if direction == 0:
+                patch.set_visible(False)
+                continue
+            p1, p2 = self.edge_arrow_endpoints[e]
+            patch.set_positions(p1, p2) if direction > 0 else patch.set_positions(p2, p1)
+            patch.set_visible(True)
 
     def draw(self):
         G, pos = self.G, self.pos
@@ -68,9 +81,48 @@ class ReducibleGraphWidget:
         # drawn_labels is a dict whose values are ax.text() objects
         self.drawn_labels = nx.draw_networkx_labels(
             G, pos, ax=self.ax, labels=options["labels"])
-        # drawn_edge_labels is a dict whose values are ax.text() objects
-        self.drawn_edge_labels = nx.draw_networkx_edge_labels(
-            G, pos, ax=self.ax, edge_labels=options["edge_labels"], font_size=8)
+        # drawn_edge_labels is a dict whose values are ax.text() objects.
+        # Built by hand (rather than nx.draw_networkx_edge_labels) so each
+        # label can sit offset perpendicular to its edge: that helper returns
+        # CurvedArrowText objects whose draw() recomputes position from the
+        # edge's arrow geometry every redraw, silently undoing set_position().
+        self.drawn_edge_labels = {}
+        for (u, w) in G.edges():
+            p_u, p_w = np.array(pos[u]), np.array(pos[w])
+            direction = p_w - p_u
+            length = np.linalg.norm(direction)
+            mid = (p_u + p_w) / 2
+            if length > 0:
+                unit = direction / length
+                perp = np.array([-unit[1], unit[0]])
+                label_xy = mid + perp * 0.3 * length
+            else:
+                label_xy = mid
+            text = ax.text(
+                label_xy[0], label_xy[1], options["edge_labels"][(u, w)],
+                fontsize=8, horizontalalignment='center',
+                verticalalignment='center',
+            )
+            self.drawn_edge_labels[(u, w)] = text
+
+        # small FancyArrowPatch at each edge's midpoint, used to show flow
+        # direction; hidden until a reduced divisor with nonzero flow is shown
+        self.edge_arrow_endpoints = {}
+        self.drawn_edge_arrows = {}
+        for (u, w) in G.edges():
+            p_u, p_w = np.array(pos[u]), np.array(pos[w])
+            mid = (p_u + p_w) / 2
+            offset = (p_w - p_u) * 0.1
+            p1, p2 = mid - offset, mid + offset
+            self.edge_arrow_endpoints[(u, w)] = (p1, p2)
+            patch = FancyArrowPatch(
+                p1, p2, arrowstyle='->', mutation_scale=12,
+                color='darkkhaki', linewidth=1.5, shrinkA=0, shrinkB=0, zorder=2,
+            )
+            patch.set_visible(False)
+            self.ax.add_patch(patch)
+            self.drawn_edge_arrows[(u, w)] = patch
+        self.update_edge_arrows(G, options)
 
     def make_start_options(self):
         G = self.G
@@ -86,7 +138,8 @@ class ReducibleGraphWidget:
             "node_color": colors,
             "labels": labels,
             "edge_labels": {e: "" for e in G.edges()},
-            "edge_width": [1.0 for _ in G.edges()]
+            "edge_width": [1.0 for _ in G.edges()],
+            "edge_arrow_dir": {e: 0 for e in G.edges()}
         }
         return options
 
@@ -108,16 +161,19 @@ class ReducibleGraphWidget:
             positive_labels[v] = el if el > 0 else ""
         edge_labels = {}
         edge_width = []
+        edge_arrow_dir = {}
         for (u, w) in G.edges():
             # net chip flow from u to w is voltage(w) - voltage(u)
             flow = G.nodes[w]["voltage"] - G.nodes[u]["voltage"]
-            edge_labels[(u, w)] = flow if flow != 0 else ""
+            edge_labels[(u, w)] = abs(flow) if flow != 0 else ""
             edge_width.append(5.0 if flow == 0 else 1.0)
+            edge_arrow_dir[(u, w)] = 0 if flow == 0 else (1 if flow > 0 else -1)
         options = {
             "labels": positive_labels,
             "node_color": node_color,
             "edge_labels": edge_labels,
-            "edge_width": edge_width
+            "edge_width": edge_width,
+            "edge_arrow_dir": edge_arrow_dir
         }
         return options
 
@@ -141,7 +197,8 @@ class ReducibleGraphWidget:
             "labels": positive_labels,
             "node_color": colors,
             "edge_labels": {e: "" for e in G.edges()},
-            "edge_width": [1.0 for _ in G.edges()]
+            "edge_width": [1.0 for _ in G.edges()],
+            "edge_arrow_dir": {e: 0 for e in G.edges()}
         }
         return options
 
@@ -160,6 +217,8 @@ class ReducibleGraphWidget:
             self.drawn_nodes.set_color(options["node_color"])
             # update edge widths to highlight edges with zero flow
             self.drawn_edges.set_linewidth(options["edge_width"])
+            # update edge arrows to show flow direction
+            self.update_edge_arrows(G, options)
             # update labels to reflect reduced divisor coefficients
             for v in G.nodes():
                 t = self.drawn_labels[v]
@@ -178,6 +237,8 @@ class ReducibleGraphWidget:
         self.drawn_nodes.set_color(options["node_color"])
         # update edge widths to highlight edges with zero flow
         self.drawn_edges.set_linewidth(options["edge_width"])
+        # update edge arrows to show flow direction
+        self.update_edge_arrows(G, options)
         # update labels to reflect reduced divisor coefficients
         for v in G.nodes():
             t = self.drawn_labels[v]
@@ -197,6 +258,8 @@ class ReducibleGraphWidget:
         self.drawn_nodes.set_color(options["node_color"])
         # update edge widths to highlight edges with zero flow
         self.drawn_edges.set_linewidth(options["edge_width"])
+        # update edge arrows to show flow direction
+        self.update_edge_arrows(G, options)
         # update labels to reflect reduced divisor coefficients
         for v in G.nodes():
             t = self.drawn_labels[v]
