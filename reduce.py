@@ -3,10 +3,15 @@ Implement Dhar's burning algorithm for finding reduced representative
 of an (effective) divisor on a graph
 """
 
+from __future__ import annotations
+
 from collections import Counter
+from typing import Hashable, TypeVar
 import networkx as nx
 
-def canonical_div(G):
+V = TypeVar("V", bound=Hashable)
+
+def canonical_div(G: nx.Graph[V]) -> Counter[V]:
     """
     returns canonical divisor of G, as a Counter object
     G = networkx graph
@@ -16,7 +21,7 @@ def canonical_div(G):
         K[v] = G.degree[v] - 2
     return K
 
-def reduce_canonical(G, q):
+def reduce_canonical(G: nx.Graph[V], q: V) -> Counter[V]:
     """
     returns reduced representative of K(G) at q
     Args:
@@ -38,7 +43,7 @@ def reduce_canonical(G, q):
         else:
             return red_K
 
-def chip_firing(G, red_K, noFire, frontier):
+def chip_firing(G: nx.Graph[V], red_K: Counter[V], noFire: nx.Graph[V], frontier: list[V]) -> None:
     """
     Arguments:
         G: networkx graph
@@ -54,9 +59,8 @@ def chip_firing(G, red_K, noFire, frontier):
             if not (w in noFire.nodes()):
                 red_K[w] += 1
                 red_K[v] -= 1
-    return
 
-def set_fire(G, D, q):
+def set_fire(G: nx.Graph[V], D: Counter[V], q: V) -> tuple[bool, nx.Graph[V], list[V]]:
     """
     Implements main loop of Dhar's burning algorithm.
     args:
@@ -88,7 +92,7 @@ def set_fire(G, D, q):
         fire_defended = True
         next_frontier = frontier.copy()
         for v in frontier:
-            # Fire.degree[v] = number of incoming fires
+            # fire.degree[v] = number of incoming fires
             # D[v] = number of defending firefighters
             if fire.degree[v] > D[v]:
                 # fire spreads past v, set neighbors on fire
@@ -103,16 +107,16 @@ def set_fire(G, D, q):
                 fire.add_edges_from(G.edges(v))
         if fire_defended:
             # print("fire defended")
-            # apply chip firing move towards fire
+            # return data to apply chip firing move towards fire
             return (False, no_fire, frontier)
         # print("next frontier: ", next_frontier)
-        if len(next_frontier) == 0: 
+        if not next_frontier: 
             # frontier is empty, so fire has spread to the whole graph
             # print("empty frontier")
             return (True, no_fire, [])
         frontier = next_frontier
 
-def q_effective_rep(G, D, q):
+def q_effective_rep(G: nx.Graph[V], D: Counter[V], q: V) -> Counter[V]:
     """
     returns representative in [D] effective away from q
     Args:
