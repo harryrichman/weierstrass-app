@@ -29,7 +29,8 @@ function reducedDiv(id) {
         },
         dataType: "json",
         success: function(json) {
-            updateGraph(json, id);
+            updateGraph(json.divisor, id);
+            updateGraphEdgeWidths(json.edges);
         }
     });
 }
@@ -94,6 +95,19 @@ function updateGraph(json, q_id) {
     }
 }
 
+function updateGraphEdgeWidths(edgeFlows) {
+    // edgeFlows: array of [u, v, flow] triples
+    // thicken edges with zero flow, reset others to the default width
+    for (const [u, v, flow] of edgeFlows) {
+        const edge = cy.edges().filter(e =>
+            (e.data('source') == u && e.data('target') == v) ||
+            (e.data('source') == v && e.data('target') == u)
+        );
+        if (edge.length === 0) continue;
+        edge.style({ 'width': flow === 0 ? 4 : 1 });
+    }
+}
+
 function updateGraphWeierstrass(json) {
     for (const id in json) {
         const m = json[id];
@@ -113,6 +127,9 @@ function defaultColors() {
     cy.nodes().forEach(function(node) {
         node.style({ 'background-color': 'LightGray', 'border-color': 'DarkGray' });
         node.data('label', '0');
+    });
+    cy.edges().forEach(function(edge) {
+        edge.style({ 'width': 1 });
     });
 }
 

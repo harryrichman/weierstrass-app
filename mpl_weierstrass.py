@@ -61,7 +61,8 @@ class ReducibleGraphWidget:
             xs, ys, 'o', picker=True, pickradius=10 
         )
         options = self.make_start_options()
-        nx.draw_networkx_edges(G, pos, ax=self.ax)
+        self.drawn_edges = nx.draw_networkx_edges(
+            G, pos, ax=self.ax, width=options["edge_width"])
         self.drawn_nodes = nx.draw_networkx_nodes(
             G, pos, ax=self.ax, node_color=options["node_color"])
         # drawn_labels is a dict whose values are ax.text() objects
@@ -84,7 +85,8 @@ class ReducibleGraphWidget:
         options = {
             "node_color": colors,
             "labels": labels,
-            "edge_labels": {e: "" for e in G.edges()}
+            "edge_labels": {e: "" for e in G.edges()},
+            "edge_width": [1.0 for _ in G.edges()]
         }
         return options
 
@@ -105,13 +107,16 @@ class ReducibleGraphWidget:
             el = red_K[v]
             positive_labels[v] = el if el > 0 else ""
         edge_labels = {}
+        edge_width = []
         for e in G.edges():
             flow = G.edges[e]["flow"]
             edge_labels[e] = flow if flow != 0 else ""
+            edge_width.append(5.0 if flow == 0 else 1.0)
         options = {
             "labels": positive_labels,
             "node_color": node_color,
-            "edge_labels": edge_labels
+            "edge_labels": edge_labels,
+            "edge_width": edge_width
         }
         return options
 
@@ -134,7 +139,8 @@ class ReducibleGraphWidget:
         options = {
             "labels": positive_labels,
             "node_color": colors,
-            "edge_labels": {e: "" for e in G.edges()}
+            "edge_labels": {e: "" for e in G.edges()},
+            "edge_width": [1.0 for _ in G.edges()]
         }
         return options
 
@@ -151,6 +157,8 @@ class ReducibleGraphWidget:
             options = self.make_reduce_options(v)
             # update node colors to show support of reduce divisor
             self.drawn_nodes.set_color(options["node_color"])
+            # update edge widths to highlight edges with zero flow
+            self.drawn_edges.set_linewidth(options["edge_width"])
             # update labels to reflect reduced divisor coefficients
             for v in G.nodes():
                 t = self.drawn_labels[v]
@@ -167,6 +175,8 @@ class ReducibleGraphWidget:
         options = self.make_weierstrass_options()
         # update node colors to show support of reduce divisor
         self.drawn_nodes.set_color(options["node_color"])
+        # update edge widths to highlight edges with zero flow
+        self.drawn_edges.set_linewidth(options["edge_width"])
         # update labels to reflect reduced divisor coefficients
         for v in G.nodes():
             t = self.drawn_labels[v]
@@ -184,6 +194,8 @@ class ReducibleGraphWidget:
         options = self.make_start_options()
         # update node colors to show support of reduce divisor
         self.drawn_nodes.set_color(options["node_color"])
+        # update edge widths to highlight edges with zero flow
+        self.drawn_edges.set_linewidth(options["edge_width"])
         # update labels to reflect reduced divisor coefficients
         for v in G.nodes():
             t = self.drawn_labels[v]

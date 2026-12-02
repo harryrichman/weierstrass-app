@@ -26,7 +26,10 @@ def get_red_divisor():
     G = nx.Graph(edge_list)
     
     red_divisor = reduce_canonical(G, base_v)
-    return json.dumps(red_divisor)
+    # reduce_canonical also sets a "flow" attribute on each edge of G,
+    # tracking the PL function used to reduce the divisor towards base_v
+    edge_flow = [(u, v, G.edges[u, v]["flow"]) for (u, v) in G.edges()]
+    return json.dumps({"divisor": red_divisor, "edges": edge_flow})
     
 @app.route("/get-weierstrass-div", methods=["POST"])
 def get_weierstrass_div():
