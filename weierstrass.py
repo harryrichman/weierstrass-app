@@ -7,7 +7,7 @@ from reduce import *
 import networkx as nx
 import matplotlib.pyplot as plt
 
-def weierstrass_locus(G):
+def weierstrass_locus(G: nx.Graph) -> Counter:
     """
     returns divisor which encodes multiplicities of Weierstrass points
     of canonical divisor of G
@@ -19,23 +19,6 @@ def weierstrass_locus(G):
         red_K = reduce_canonical(G, v)
         W[v] = red_K[v] - g + 1
     return W
-
-def run_random_cubic_ex():
-    H = nx.random_regular_graph(3, 82)
-    G = subdivide(H, 1)
-    W = weierstrass_locus(G)
-
-    pos_H = nx.kamada_kawai_layout(H, dim=3)
-    pos = nx.spring_layout(
-        G, pos=pos_H, fixed=pos_H.keys(), 
-        k=0.005, dim=3
-    )
-
-    node_color = []
-    for v in G.nodes():
-        if W[v] > 0: node_color.append("tab:red")
-        else: node_color.append("gray")
-    create_3d_plot(G, pos, W, node_color)
 
 if __name__ == "__main__":
     H = nx.frucht_graph()

@@ -11,7 +11,7 @@ from mpl_toolkits.mplot3d import Axes3D
 LIGHT_RED = (1,0.2,0.2,0.8)
 LIGHT_GRAY = (0.8,0.8,0.8,0.8)
 
-def tent_graph():
+def tent_graph() -> nx.Graph:
     G = nx.Graph()
     G.add_nodes_from(['a','b','c','ab','ac1','ac2',
                       'bc1','bc2'])
@@ -22,7 +22,7 @@ def tent_graph():
                       ('b','bc2'), ('bc2','c')])
     return G
 
-def loop_of_loops():
+def loop_of_loops() -> nx.Graph:
     G = nx.Graph()
     G.add_edges_from(
         [(0,1), (1,2), (2,3), (3,4), (4,5), 
@@ -31,7 +31,7 @@ def loop_of_loops():
     )
     return G
 
-def frucht_graph(var=0):
+def frucht_graph(var: int = 0) -> nx.Graph:
     """
     returns one of the five asymmetric cubic graphs on 12 vertices
     """
@@ -100,7 +100,7 @@ def frucht_graph(var=0):
             raise ValueError
         return nx.Graph(adjacency_dict)
 
-def whitney_flip_pair(var=0):
+def whitney_flip_pair(var: int = 0) -> nx.Graph:
     """
     constructs a pair of cubic graphs which differ by a Whitney flip.
     both graphs have genus 9
@@ -130,7 +130,7 @@ def whitney_flip_pair(var=0):
         raise ValueError
     return G
 
-def run_whitney_flip_ex():
+def run_whitney_flip_ex() -> None:
     plt.subplot(1, 2, 1)
     G = whitney_flip_pair(var=0)
     W = weierstrass_locus(G)
@@ -155,7 +155,7 @@ def run_whitney_flip_ex():
 
     plt.show()
 
-def run_random_cubic_ex(g=22, seed=None):
+def run_random_cubic_ex(g: int = 22, seed: int | None = None) -> None:
     # set random seed
     if seed is not None:
         random.seed(seed)
@@ -165,7 +165,7 @@ def run_random_cubic_ex(g=22, seed=None):
     plt.show()
     # create_3d_plot(G, pos, W, node_color)
 
-def random_cubic_graph(g=22):
+def random_cubic_graph(g: int = 22) -> tuple[nx.Graph, Counter, dict, list]:
     """
     Returns (G, W, pos, node_color) where
         G: random cubic graph of specified genus
@@ -189,7 +189,7 @@ def random_cubic_graph(g=22):
         else: node_color.append((0.8,0.8,0.8,0.8))
     return (G, W, pos, node_color)
 
-def run_tent_example():
+def run_tent_example() -> None:
     G = tent_graph()
     W = weierstrass_locus(G)
 
@@ -207,7 +207,7 @@ def run_tent_example():
     nx.draw(G, pos, **options)
     plt.show()
 
-def run_loop_of_loops_example():
+def run_loop_of_loops_example() -> None:
     H = loop_of_loops()
     G = subdivide(H, 12)
     W = weierstrass_locus(G)
@@ -224,7 +224,7 @@ def run_loop_of_loops_example():
     nx.draw(G, pos, **options)
     plt.show()
 
-def run_frucht_example(var=0):
+def run_frucht_example(var: int = 0) -> None:
     G = frucht_graph(var=var)
     W = weierstrass_locus(G)
 
@@ -241,7 +241,7 @@ def run_frucht_example(var=0):
     plt.show()
 
 
-def run_frucht_reduced_example(var=0):
+def run_frucht_reduced_example(var: int = 0) -> None:
     G = frucht_graph(var=var)
     # G = nx.random_geometric_graph(20, 0.225, seed=89)
 
@@ -273,7 +273,7 @@ def run_frucht_reduced_example(var=0):
 
     plt.show()
 
-def run_random_cubic_collage_ex(g=6, seed=None):
+def run_random_cubic_collage_ex(g: int = 6, seed: int | None = None) -> None:
     # set random seed
     if seed is not None:
         random.seed(seed)
@@ -284,7 +284,7 @@ def run_random_cubic_collage_ex(g=6, seed=None):
         nx.draw(G, pos, labels=W, node_color=node_color)
     plt.show()
 
-def run_frucht_subdiv(var=0):
+def run_frucht_subdiv(var: int = 0) -> None:
     H = frucht_graph(var=var)
     G = subdivide(H, 7)
     W = weierstrass_locus(G)
@@ -302,7 +302,7 @@ def run_frucht_subdiv(var=0):
     nx.draw(G, pos, **options)
     plt.show()
 
-def run_frucht_3d(var=0):
+def run_frucht_3d(var: int = 0) -> None:
     # H = nx.frucht_graph()
     H = frucht_graph(var=var)
     G = subdivide(H, 7)
@@ -316,7 +316,7 @@ def run_frucht_3d(var=0):
     pos = nx.spring_layout(G, k=0.005, pos=pos_H, fixed=pos_H.keys(), dim=3)
     create_3d_plot(G, pos, W, node_color)
 
-def run_prism_example():
+def run_prism_example() -> None:
     H = nx.Graph()
     edges = [(0,1), (1,2), (2,0), (3,4), (4,5), (5,3), (0,3), (1,4), (2,5)]
     H.add_edges_from(edges)
@@ -330,7 +330,7 @@ def run_prism_example():
     pos = nx.kamada_kawai_layout(G, dim=3)
     create_3d_plot(G, pos, W, node_color)
 
-def run_slant_example():
+def run_slant_example() -> None:
     H = nx.Graph()
     H.add_edges_from([(0,1), (0,2), (1,3), (2,3), (4,5), (4,6), (5,7), (6,7),
                       (0,8), (8,9), (9,4), (3,10), (10,11), (11,7), (8,11)])
@@ -348,7 +348,9 @@ def run_slant_example():
     pos = nx.kamada_kawai_layout(G, dim=3)
     create_3d_plot(G, pos, W, node_color)
 
-def create_3d_plot(G, pos, labels, node_color):
+Color = str | tuple[float, float, float, float]
+
+def create_3d_plot(G: nx.Graph, pos: dict, labels: dict, node_color: list[Color]) -> None:
     # 3d spring layout
     # Extract node and edge positions from the layout
     node_xyz = np.array([pos[v] for v in G.nodes()])
@@ -387,7 +389,7 @@ def create_3d_plot(G, pos, labels, node_color):
     fig.tight_layout()
     plt.show()
 
-def create_2d_plot(G, labels, node_color):
+def create_2d_plot(G: nx.Graph, labels: dict, node_color: list[Color]) -> None:
     # 2d spring layout
     pos = nx.kamada_kawai_layout(G, dim=2)
     # Extract node and edge positions from the layout

@@ -1,7 +1,12 @@
+from __future__ import annotations
+
+from typing import Hashable, TypeVar
 import networkx as nx
 import matplotlib.pyplot as plt
 
-def subdivide(G, n):
+V = TypeVar("V", bound=Hashable)
+
+def subdivide(G: nx.Graph[V], n: int) -> nx.Graph[V | str]:
     """
     returns graph obtained from subdividing each edge of G into n edges
     """
