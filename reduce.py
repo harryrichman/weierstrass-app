@@ -35,8 +35,13 @@ def reduce_canonical(G: nx.Graph[V], q: V, K_rep: Counter[V] | None = None) -> C
     # check that q is a vertex of G
     if not (q in G.nodes()):
         raise ValueError("node " + str(q) + " not in graph")
-    # set initial PL function values, for function with divisor K - red_K
-    nx.set_edge_attributes(G, 0, "flow")
+    # set initial PL function values, for function with divisor K - red_K.
+    # "voltage" is a node attribute: voltage(v) = number of rounds v spent
+    # on fire (burned), so q (always burned) ends with the max voltage.
+    # Net chip flow from u to w is then voltage(w) - voltage(u): chips move
+    # from the less-burned (lower-voltage) side towards the more-burned
+    # (higher-voltage) side.
+    nx.set_node_attributes(G, 0, "voltage")
     # repeat process: set fire at q, fire chips towards fire
     while True:
         (burned, noFire, frontier) = set_fire(G, red_K, q)
@@ -56,7 +61,7 @@ def chip_firing(G: nx.Graph[V], red_K: Counter[V], noFire: nx.Graph[V], frontier
         noFire: subgraph of G where ...
         frontier: list of vertices of G
     """
-    # WARNING: modifies red_K in place
+    # WARNING: modifies red_K and G's "voltage" node attribute in place
     # print("  fire chips on ", NoFire.nodes())
     # print("  with frontier", frontier)
     for v in frontier:
@@ -64,11 +69,11 @@ def chip_firing(G: nx.Graph[V], red_K: Counter[V], noFire: nx.Graph[V], frontier
             if not (w in noFire.nodes()):
                 red_K[w] += 1
                 red_K[v] -= 1
-                # modify edge attribute, tracking PL function
-                if hash(v) < hash(w):
-                    G.edges[v, w]["flow"] += 1
-                else:
-                    G.edges[v, w]["flow"] -= 1
+    # every burned vertex (not in the unburned/firing set this round) gains
+    # one unit of voltage
+    burned = G.nodes() - noFire.nodes()
+    for v in burned:
+        G.nodes[v]["voltage"] += 1
 
 def set_fire(G: nx.Graph[V], D: Counter[V], q: V) -> tuple[bool, nx.Graph[V], list[V]]:
     """

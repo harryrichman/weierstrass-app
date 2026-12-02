@@ -26,9 +26,15 @@ def get_red_divisor():
     G = nx.Graph(edge_list)
     
     red_divisor = reduce_canonical(G, base_v)
-    # reduce_canonical also sets a "flow" attribute on each edge of G,
-    # tracking the PL function used to reduce the divisor towards base_v
-    edge_flow = [(u, v, G.edges[u, v]["flow"]) for (u, v) in G.edges()]
+    # reduce_canonical sets a "voltage" attribute on each node of G, tracking
+    # how many rounds it spent on fire while reducing the divisor towards
+    # base_v. Net chip flow from u to v is voltage(v) - voltage(u); a positive
+    # value means flow goes from u to v (as ordered in edge_list), negative
+    # means v to u.
+    edge_flow = [
+        (u, v, G.nodes[v]["voltage"] - G.nodes[u]["voltage"])
+        for (u, v) in edge_list
+    ]
     return json.dumps({"divisor": red_divisor, "edges": edge_flow})
     
 @app.route("/get-weierstrass-div", methods=["POST"])

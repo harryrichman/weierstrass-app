@@ -108,9 +108,10 @@ class ReducibleGraphWidget:
             positive_labels[v] = el if el > 0 else ""
         edge_labels = {}
         edge_width = []
-        for e in G.edges():
-            flow = G.edges[e]["flow"]
-            edge_labels[e] = flow if flow != 0 else ""
+        for (u, w) in G.edges():
+            # net chip flow from u to w is voltage(w) - voltage(u)
+            flow = G.nodes[w]["voltage"] - G.nodes[u]["voltage"]
+            edge_labels[(u, w)] = flow if flow != 0 else ""
             edge_width.append(5.0 if flow == 0 else 1.0)
         options = {
             "labels": positive_labels,
