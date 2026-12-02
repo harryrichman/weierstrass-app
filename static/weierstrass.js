@@ -30,7 +30,7 @@ function reducedDiv(id) {
         dataType: "json",
         success: function(json) {
             updateGraph(json.divisor, id);
-            updateGraphEdgeWidths(json.edges);
+            updateGraphEdgeStyles(json.edges);
         }
     });
 }
@@ -95,16 +95,31 @@ function updateGraph(json, q_id) {
     }
 }
 
-function updateGraphEdgeWidths(edgeFlows) {
-    // edgeFlows: array of [u, v, flow] triples
-    // thicken edges with zero flow, reset others to the default width
+function updateGraphEdgeStyles(edgeFlows) {
+    // edgeFlows: array of [u, v, flow] triples; flow is directed from u to v,
+    // matching each edge's own source/target (see buildEdgeList).
+    // Zero-flow edges are thickened; nonzero-flow edges get an arrowhead
+    // pointing in the direction chips actually moved.
     for (const [u, v, flow] of edgeFlows) {
         const edge = cy.edges().filter(e =>
-            (e.data('source') == u && e.data('target') == v) ||
-            (e.data('source') == v && e.data('target') == u)
+            e.data('source') == u && e.data('target') == v
         );
         if (edge.length === 0) continue;
-        edge.style({ 'width': flow === 0 ? 4 : 1 });
+        if (flow === 0) {
+            edge.style({
+                'width': 4,
+                'mid-source-arrow-shape': 'none',
+                'mid-target-arrow-shape': 'none',
+            });
+        } else {
+            edge.style({
+                'width': 1,
+                'mid-source-arrow-shape': flow > 0 ? 'none' : 'triangle',
+                'mid-target-arrow-shape': flow > 0 ? 'triangle' : 'none',
+                'mid-source-arrow-color': 'darkkhaki',
+                'mid-target-arrow-color': 'darkkhaki',
+            });
+        }
     }
 }
 
@@ -129,7 +144,11 @@ function defaultColors() {
         node.data('label', '0');
     });
     cy.edges().forEach(function(edge) {
-        edge.style({ 'width': 1 });
+        edge.style({
+            'width': 1,
+            'mid-source-arrow-shape': 'none',
+            'mid-target-arrow-shape': 'none',
+        });
     });
 }
 
